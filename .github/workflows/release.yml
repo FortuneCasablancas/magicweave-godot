@@ -1,0 +1,56 @@
+name: release
+
+# Builds the release on a version tag: a zip of the addon and its sha256.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]*)".*/\1/p' addons/magicweave/plugin.cfg)
+          [ -n "$version" ] || { echo "no version in plugin.cfg" >&2; exit 1; }
+          [ "$TAG" = "v$version" ] || { echo "tag $TAG and plugin.cfg $version differ" >&2; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main" >&2; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "release $TAG already exists" >&2; exit 1; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      # The zip holds addons/magicweave/..., so it unzips into a project folder.
+      - name: Build the zip
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git archive --format=zip -o "dist/magicweave-godot-${VERSION}.zip" HEAD addons
+          list=$(unzip -Z1 "dist/magicweave-godot-${VERSION}.zip")
+          grep -qx 'addons/magicweave/plugin.cfg' <<<"$list"
+          if grep -v '^addons/' <<<"$list" | grep . >/dev/null; then echo "zip holds files outside addons/" >&2; exit 1; fi
+          (cd dist && sha256sum "magicweave-godot-${VERSION}.zip" > "magicweave-godot-${VERSION}.zip.sha256")
+          cat "dist/magicweave-godot-${VERSION}.zip.sha256"
+
+      - name: Create the release
+        run: |
+          set -euo pipefail
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' addons/magicweave/CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Magicweave addon for Godot ${VERSION}. See addons/magicweave/CHANGELOG.md." > notes.md
+          pre=""
+          case "$VERSION" in *-*) pre="--prerelease" ;; esac
+          gh release create "$TAG" "dist/magicweave-godot-${VERSION}.zip" "dist/magicweave-godot-${VERSION}.zip.sha256" \
+            --verify-tag $pre --title "Magicweave for Godot ${VERSION}" --notes-file notes.md
