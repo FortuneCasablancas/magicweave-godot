@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.1] - 2026-12-21
+
+- The repository's front page has a README: install in three steps, a first call, and links to the full guide and docs. No code changes.
+
 ## [2.2.0] - 2026-12-21
 
 First public release of the Magicweave addon for Godot 4.5.2 and later. GDScript only. No native code, no threads. It is numbered 2.2.0 to match the TypeScript SDK and the API contract it is tested against. The licence is Apache-2.0.

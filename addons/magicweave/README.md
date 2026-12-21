@@ -2,14 +2,14 @@
 
 The Magicweave game backend for Godot 4.5.2 and later: sign-in, wallet, stats, items, shops, saves, rooms and realtime. GDScript only. It is built for desktop, Android and the web, with no threads, so it works in a single-threaded web export. See Platforms for what has been tested.
 
-Version 2.2.0.
+Version 2.2.1.
 
 ## Install
 
 Pick one.
 
 - **Release zip (the usual way).** Download `magicweave-godot-<version>.zip` from the releases page of `https://github.com/FortuneCasablancas/magicweave-godot` and unzip it in your project folder. It holds `addons/magicweave/`, including `AGENTS.md` (rules for a coding agent; point your agent at it).
-- **Copy the folder.** Clone `https://github.com/FortuneCasablancas/magicweave-godot` at a release tag (for example `v2.2.0`) and copy its `addons/magicweave` into your project's `addons/` folder.
+- **Copy the folder.** Clone `https://github.com/FortuneCasablancas/magicweave-godot` at a release tag (for example `v2.2.1`) and copy its `addons/magicweave` into your project's `addons/` folder.
 - **Godot Asset Store.** A listing follows later. The zip above is the same files.
 
 Then turn it on: **Project > Project Settings > Plugins > Magicweave > Enable**. This adds the `Magicweave` autoload and four project settings (`magicweave/base_url`, `magicweave/client_id`, `magicweave/client_secret`, `magicweave/realtime_url`). Options you pass to `connect_player()` win over these settings.
