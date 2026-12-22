@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0] - 2026-12-22
+
+- Event effects have `replayed` (that rule had already applied this event) and `stat_delta` (how far the rule moved a stat).
+- A refused reward with reason `reward_limit_reached` has `reset_at`: when the limit opens again.
+- A leaderboard has `period_ends_at`: when this period closes.
+- The README says which platforms are tested (Linux, macOS and the web), and that an Android export needs the Internet permission.
+
 ## [2.2.1] - 2026-12-21
 
 - The repository's front page has a README: install in three steps, a first call, and links to the full guide and docs. No code changes.

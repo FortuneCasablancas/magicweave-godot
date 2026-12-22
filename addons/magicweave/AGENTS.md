@@ -53,7 +53,7 @@ A write that pays out or changes something takes an id the game chooses:
 | `buy` | `purchase_id` |
 
 - Make the id yourself. The SDK never does, and never changes it.
-- **Save the id (a file, `ConfigFile`, the player's save) before the call.** After a crash, call again with the same id. A repeated answer is a success. Charges, item movements, spins, draws and purchases carry `replayed`. `report` and `start_session` do not: a replayed `report` is the same `event_id`, possibly with a new `received_at`, so never use it to dedupe or count.
+- **Save the id (a file, `ConfigFile`, the player's save) before the call.** After a crash, call again with the same id. A repeated answer is a success. Charges, item movements, spins, draws and purchases carry `replayed`. `report` and `start_session` do not (the effects of `report` can have their own `replayed`, but a missing one does not prove a first delivery): a replayed `report` is the same `event_id`, possibly with a new `received_at`, so never use it to dedupe or count.
 - A new action gets a new id. A retry of the same action gets the same id.
 - `write_save`, `put_document`, `patch_document` and `room.set_entry` take `expected_version` (0 creates, the version you read updates, -1 replaces). That is a version check, not an id.
 - Never retry `create_document` by hand after a retryable error: it is sent once, the server picks the id, and a second call can create a second document. The same goes for `ad_intent`. (Sign-in is also sent once.)

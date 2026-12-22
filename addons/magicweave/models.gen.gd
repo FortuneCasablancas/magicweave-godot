@@ -782,6 +782,8 @@ class Leaderboard extends RefCounted:
 	var period: String = ""
 	## date-time as the wire string
 	var period_started_at = null
+	## When this period closes and the next opens: the end the period was opened with, from the board's cycle (the project's g… (date-time as the wire string)
+	var period_ends_at = null
 	## How many players are ranked in this period, so you can render "9 of 4,312" without a second call.
 	var total: int = 0
 	var entries: Array = []
@@ -812,6 +814,10 @@ class Leaderboard extends RefCounted:
 			m._present["period_started_at"] = true
 			var v = d["period_started_at"]
 			m.period_started_at = null if v == null else MWModels._str(v)
+		if d.has("period_ends_at"):
+			m._present["period_ends_at"] = true
+			var v = d["period_ends_at"]
+			m.period_ends_at = null if v == null else MWModels._str(v)
 		if d.has("total"):
 			m._present["total"] = true
 			m.total = MWModels._int(d["total"])
@@ -843,6 +849,8 @@ class Leaderboard extends RefCounted:
 			d["period"] = period
 		if _present.has("period_started_at"):
 			d["period_started_at"] = period_started_at
+		if _present.has("period_ends_at"):
+			d["period_ends_at"] = period_ends_at
 		if _present.has("total"):
 			d["total"] = total
 		if _present.has("entries"):
@@ -2536,6 +2544,8 @@ class EventRefusal extends RefCounted:
 	var rule: String = ""
 	## Why. Today one of: reward_limit_reached, balance_at_maximum, balance_too_low, does_not_hold_enough, currency_not_live,…
 	var reason: String = ""
+	## Present on `reward_limit_reached`: when the limit reopens, which is the end of the rule's period on the project's game… (date-time as the wire string)
+	var reset_at = null
 	## Wire keys that were present when this was read (from_dict). to_dict writes only these.
 	var _present: Dictionary = {}
 
@@ -2549,6 +2559,10 @@ class EventRefusal extends RefCounted:
 		if d.has("reason"):
 			m._present["reason"] = true
 			m.reason = MWModels._str(d["reason"])
+		if d.has("reset_at"):
+			m._present["reset_at"] = true
+			var v = d["reset_at"]
+			m.reset_at = null if v == null else MWModels._str(v)
 		return m
 
 	static func from_array(a: Variant) -> Array[EventRefusal]:
@@ -2564,6 +2578,8 @@ class EventRefusal extends RefCounted:
 			d["rule"] = rule
 		if _present.has("reason"):
 			d["reason"] = reason
+		if _present.has("reset_at"):
+			d["reset_at"] = reset_at
 		return d
 
 
@@ -2586,6 +2602,10 @@ class EventEffect extends RefCounted:
 	var stat_op = null
 	## What the stat holds now, mirroring balance_after.
 	var stat_value_after = null
+	## How far the rule moved the stat, after the stat's own bounds and any `within` limit: the points analogue of `delta`, wh…
+	var stat_delta = null
+	## True when this event had already been applied to this rule and nothing moved. The effect is the original's, returned so…
+	var replayed = null
 	## Wire keys that were present when this was read (from_dict). to_dict writes only these.
 	var _present: Dictionary = {}
 
@@ -2632,6 +2652,14 @@ class EventEffect extends RefCounted:
 			m._present["stat_value_after"] = true
 			var v = d["stat_value_after"]
 			m.stat_value_after = null if v == null else MWModels._int(v)
+		if d.has("stat_delta"):
+			m._present["stat_delta"] = true
+			var v = d["stat_delta"]
+			m.stat_delta = null if v == null else MWModels._int(v)
+		if d.has("replayed"):
+			m._present["replayed"] = true
+			var v = d["replayed"]
+			m.replayed = null if v == null else MWModels._bool(v)
 		return m
 
 	static func from_array(a: Variant) -> Array[EventEffect]:
@@ -2663,6 +2691,10 @@ class EventEffect extends RefCounted:
 			d["stat_op"] = stat_op
 		if _present.has("stat_value_after"):
 			d["stat_value_after"] = stat_value_after
+		if _present.has("stat_delta"):
+			d["stat_delta"] = stat_delta
+		if _present.has("replayed"):
+			d["replayed"] = replayed
 		return d
 
 

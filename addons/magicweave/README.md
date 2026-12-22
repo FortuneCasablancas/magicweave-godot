@@ -1,15 +1,15 @@
 # Magicweave for Godot
 
-The Magicweave game backend for Godot 4.5.2 and later: sign-in, wallet, stats, items, shops, saves, rooms and realtime. GDScript only. It is built for desktop, Android and the web, with no threads, so it works in a single-threaded web export. See Platforms for what has been tested.
+The Magicweave game backend for Godot 4.5.2 and later: sign-in, wallet, stats, items, shops, saves, rooms and realtime. GDScript only, with no threads, so it works in a single-threaded web export. Tested on Linux, macOS and the web (Chromium). Windows and Android exports have not been tested yet: see Platforms.
 
-Version 2.2.1.
+Version 2.3.0.
 
 ## Install
 
 Pick one.
 
 - **Release zip (the usual way).** Download `magicweave-godot-<version>.zip` from the releases page of `https://github.com/FortuneCasablancas/magicweave-godot` and unzip it in your project folder. It holds `addons/magicweave/`, including `AGENTS.md` (rules for a coding agent; point your agent at it).
-- **Copy the folder.** Clone `https://github.com/FortuneCasablancas/magicweave-godot` at a release tag (for example `v2.2.1`) and copy its `addons/magicweave` into your project's `addons/` folder.
+- **Copy the folder.** Clone `https://github.com/FortuneCasablancas/magicweave-godot` at a release tag (for example `v2.3.0`) and copy its `addons/magicweave` into your project's `addons/` folder.
 - **Godot Asset Store.** A listing follows later. The zip above is the same files.
 
 Then turn it on: **Project > Project Settings > Plugins > Magicweave > Enable**. This adds the `Magicweave` autoload and four project settings (`magicweave/base_url`, `magicweave/client_id`, `magicweave/client_secret`, `magicweave/realtime_url`). Options you pass to `connect_player()` win over these settings.
@@ -88,7 +88,7 @@ The store keeps the session between runs. Pass it as `token_store`.
 ```
 
 - `MagicweaveTokenStores.memory()` is the default. The session lives as long as the process.
-- `MagicweaveTokenStores.file(key)` is for desktop and Android. One file, `user://magicweave/<key>.session`, replaced safely on each save.
+- `MagicweaveTokenStores.file(key)` is for desktop and Android (not tested on a device yet). One file, `user://magicweave/<key>.session`, replaced safely on each save.
 - `MagicweaveTokenStores.browser(key)` is for the web. It uses `localStorage` under `magicweave:<key>`.
 - `MagicweaveTokenStores.platform(key)` is the browser store on the web and the file store everywhere else.
 
@@ -138,7 +138,7 @@ if res.ok:
 
 `leaderboard(board, options)` reads a board that you defined beforehand. `board` is its key. `options` is optional and has two keys: `limit` (an int, 1 to 100; the server's default is 20) and `league` (a String, for a board with leagues; left out, the player's own). Any other key, or the wrong type, returns `invalid_configuration` and sends nothing.
 
-`res.value` is a leaderboard model: `entries` (the ranked players, each with `rank`, `player_id`, `display_name` and `score`), `standing` (this player's own row, or `null` when they have no score yet), `total`, `period` and `league`. The game never writes a score here: it reports an event, and the rules you defined put the score on the board.
+`res.value` is a leaderboard model: `entries` (the ranked players, each with `rank`, `player_id`, `display_name` and `score`), `standing` (this player's own row, or `null` when they have no score yet), `total`, `period`, `period_ends_at` and `league`. `period_ends_at` is when this period closes, for a countdown; it is `null` on a board with no end, and in the past once a board has finished. The game never writes a score here: it reports an event, and the rules you defined put the score on the board.
 
 ## Ids
 
@@ -147,7 +147,9 @@ A call that pays out or changes something takes an id **you** choose: `event_id`
 **Save the id before you make the call.** If the game crashes, start again with the same id. A repeated answer is a success, and what it looks like depends on the call:
 
 - Charges, item movements, spins, draws and purchases carry a `replayed` field. `replayed: true` means the server had this id already and returned the first answer.
-- `report` and `start_session` have no `replayed` field (`EventAccepted` and `GameSession`). A replay of `report` is the same `event_id` answered again, possibly with a new `received_at`. Do not use `received_at`, or the act of getting an answer, to count events or to dedupe: the id is what dedupes.
+- `report` and `start_session` have no `replayed` field on the answer itself (`EventAccepted` and `GameSession`). A replay of `report` is the same `event_id` answered again, possibly with a new `received_at`. Do not use `received_at`, or the act of getting an answer, to count events or to dedupe: the id is what dedupes.
+- Each entry of `report`'s `effects` has its own `replayed`: `true` means that rule had already applied this event and nothing moved now. When it is missing, that does not prove this was the first delivery. `stat_delta` is how far the rule moved a stat (on a replay, the first answer's amount). Both are `null` when the server leaves them out.
+- A `refused` entry with reason `reward_limit_reached` has `reset_at`: when the limit opens again. It is `null` for other reasons.
 
 ## Integer division
 
@@ -180,7 +182,7 @@ await rt.close()
 
 **A close at the wrong moment (desktop).** On native Godot a room that closes for being too large (`4011`), or a few other stops, can go from `connecting` straight to `closed` with no `live` in between. The closing reason is still delivered.
 
-On Android, when the OS pauses the app (`NOTIFICATION_APPLICATION_PAUSED`), the SDK closes its sockets and reconnects when the app resumes. Desktop has no such pause. A paused `SceneTree` (`get_tree().paused = true`) does not pause the SDK: the autoload keeps running, so sockets, heartbeats and timers carry on.
+On Android, when the OS pauses the app (`NOTIFICATION_APPLICATION_PAUSED`), the SDK closes its sockets and reconnects when the app resumes (not tested on a device yet). Desktop has no such pause. A paused `SceneTree` (`get_tree().paused = true`) does not pause the SDK: the autoload keeps running, so sockets, heartbeats and timers carry on.
 
 ## Analytics
 
@@ -198,7 +200,7 @@ await client.analytics.flush()        # send what is queued, now
 
 Nothing is sent without consent. With `persist`, the decision is stored with the player's consents. A PostHog personal key (`phx_`) is refused.
 
-**Closing the game loses the last events.** Events queued in the last 10 seconds before the game quits (up to 19) are lost. This is measured: the batch does not reach the server when the game quits in the same frame. If you need them, call `await client.analytics.flush()` before `get_tree().quit()`. That does not help when the player closes the window, because Godot quits at once by default: turn off `auto_accept_quit` (`get_tree().auto_accept_quit = false`), handle `NOTIFICATION_WM_CLOSE_REQUEST` yourself, flush, then quit. On the web nothing is flushed when the tab closes. On Android the flush on pause is best effort.
+**Closing the game loses the last events.** Events queued in the last 10 seconds before the game quits (up to 19) are lost. This is measured: the batch does not reach the server when the game quits in the same frame. If you need them, call `await client.analytics.flush()` before `get_tree().quit()`. That does not help when the player closes the window, because Godot quits at once by default: turn off `auto_accept_quit` (`get_tree().auto_accept_quit = false`), handle `NOTIFICATION_WM_CLOSE_REQUEST` yourself, flush, then quit. On the web nothing is flushed when the tab closes. On Android the flush on pause is best effort, and not tested on a device yet.
 
 ## Closing the client
 
@@ -213,7 +215,7 @@ This cancels timers and realtime connections (without telling the server the pla
 - Linux and macOS: tested (Godot 4.5.2 and 4.7.2).
 - Windows: expected to work. Not tested.
 - Web: tested in Chromium. Single-threaded exports are supported.
-- Android: not tested on a device yet.
+- Android: not tested on a device yet. In your Android export preset, tick **Permissions > Internet** (the `INTERNET` permission), or the game cannot reach the server.
 
 ## Licence
 

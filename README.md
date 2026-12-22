@@ -1,6 +1,6 @@
 # Magicweave for Godot
 
-The Magicweave game backend for Godot 4.5.2 and later: sign-in, wallet, stats, items, shops, saves, rooms and realtime. GDScript only, for desktop, Android and web exports.
+The Magicweave game backend for Godot 4.5.2 and later: sign-in, wallet, stats, items, shops, leaderboards, saves, rooms and realtime. GDScript only. Tested on Linux, macOS and the web (Chromium). Windows and Android exports have not been tested yet. For Android, tick **Permissions > Internet** (the `INTERNET` permission) in the export preset.
 
 ## Install
 
